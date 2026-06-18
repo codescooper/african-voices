@@ -1,0 +1,114 @@
+// Schéma Prisma — AfricanVoices
+// Objectif MVP : collecter proprement des enregistrements audio et leurs métadonnées.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Un contributeur = la personne dont on collecte la voix (anonymisée par pseudonyme).
+model Contributor {
+  id            String   @id @default(cuid())
+  pseudonym     String
+  ageRange      AgeRange
+  gender        Gender
+  country       String // code ISO-3166 alpha-2 (ex : "CM", "SN", "CI")
+  region        String? // région / ville facultative
+  nativeLanguage String // langue / dialecte maternel déclaré
+  consent       Boolean  @default(false) // consentement explicite à la collecte
+  createdAt     DateTime @default(now())
+
+  recordings Recording[]
+
+  @@index([country])
+  @@index([nativeLanguage])
+}
+
+// Une phrase / consigne proposée à la lecture. Facultatif : un enregistrement
+// peut être spontané (sans prompt).
+model Prompt {
+  id        String   @id @default(cuid())
+  text      String
+  language  String // langue de la phrase
+  createdAt DateTime @default(now())
+
+  recordings Recording[]
+}
+
+// Un enregistrement audio + ses métadonnées techniques et linguistiques.
+model Recording {
+  id          String   @id @default(cuid())
+  // Métadonnées linguistiques
+  language    String // langue effectivement parlée dans l'audio
+  transcript  String? // transcription / texte lu fourni par le contributeur (facultatif)
+  // Fichier audio
+  fileName    String // nom du fichier stocké sur disque
+  mimeType    String // ex : "audio/webm", "audio/wav"
+  fileSize    Int // taille en octets
+  durationMs  Int // durée en millisecondes
+  status      RecordingStatus @default(USABLE) // exploitable pour la transcription communautaire ?
+  createdAt   DateTime @default(now())
+
+  contributor   Contributor @relation(fields: [contributorId], references: [id], onDelete: Cascade)
+  contributorId String
+
+  prompt   Prompt? @relation(fields: [promptId], references: [id], onDelete: SetNull)
+  promptId String?
+
+  transcriptions Transcription[]
+
+  @@index([language])
+  @@index([contributorId])
+  @@index([status])
+}
+
+// Transcription communautaire d'un enregistrement, soumise par un utilisateur
+// anonyme et soumise à modération.
+model Transcription {
+  id             String              @id @default(cuid())
+  text           String // texte transcrit dans la langue d'origine
+  language       String // langue de la transcription (= langue de l'audio)
+  status         TranscriptionStatus @default(PENDING)
+  transcriberKey String // identifiant anonyme du transcripteur (UUID côté client)
+  createdAt      DateTime            @default(now())
+  reviewedAt     DateTime? // horodatage de la modération
+
+  recording   Recording @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+  recordingId String
+
+  // Un même transcripteur ne peut soumettre qu'une seule transcription par audio.
+  @@unique([recordingId, transcriberKey])
+  @@index([status])
+  @@index([recordingId])
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  OTHER
+  UNDISCLOSED
+}
+
+enum AgeRange {
+  UNDER_18
+  AGE_18_25
+  AGE_26_40
+  AGE_41_60
+  OVER_60
+}
+
+enum RecordingStatus {
+  PENDING // en attente de revue
+  USABLE // validé comme exploitable -> transcriptible
+  REJECTED // écarté
+}
+
+enum TranscriptionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}

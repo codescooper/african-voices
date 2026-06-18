@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply text-slate-100 antialiased;
+  min-height: 100vh;
+  background:
+    radial-gradient(1100px 560px at 50% -12%, rgba(245, 158, 11, 0.2), transparent 60%),
+    radial-gradient(900px 520px at 50% 115%, rgba(139, 92, 246, 0.22), transparent 60%),
+    #0a0f1f;
+  background-attachment: fixed;
+}
+
+/* Carte « verre dépoli » réutilisable */
+@layer components {
+  .glass {
+    @apply rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl;
+  }
+  .field-input {
+    @apply w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-brand/60 focus:outline-none focus:ring-2 focus:ring-brand/30;
+  }
+}
+
+/* Barre de défilement discrète */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
