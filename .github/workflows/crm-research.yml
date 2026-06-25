@@ -1,0 +1,55 @@
+# Agent de recherche écosystème — exécution quotidienne.
+#
+# Lance `npm run crm:research` chaque jour : interroge le web (fournisseur
+# configuré), dédoublonne, et enregistre les découvertes au statut NEW dans la
+# base Neon (à valider manuellement dans /ecosystem-crm/findings).
+#
+# ── Secrets GitHub à configurer (Settings → Secrets and variables → Actions) ──
+#   DATABASE_URL     (obligatoire) URL Postgres/Neon
+#   SEARCH_PROVIDER  (optionnel)   mistral | tavily | brave  — défaut: mistral
+#   SEARCH_API_KEY   (optionnel)   clé Tavily/Brave (si provider = tavily/brave)
+#   MISTRAL_API_KEY  (optionnel)   clé Mistral (si provider = mistral)
+#   MISTRAL_MODEL    (optionnel)   ex. mistral-medium-latest
+#
+# Alternative (app déployée) : remplacer l'étape "run" par un appel à
+#   POST /api/admin/ecosystem-crm/research/run  avec le header
+#   Authorization: Bearer ${{ secrets.CRM_RESEARCH_SECRET }}
+
+name: CRM — recherche quotidienne
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # tous les jours à 06:00 UTC (= 06:00 Abidjan)
+  workflow_dispatch: {} # bouton « Run workflow » pour un lancement manuel
+
+# Évite les exécutions concurrentes.
+concurrency:
+  group: crm-research
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Run research agent
+        run: npm run crm:research
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEARCH_PROVIDER: ${{ secrets.SEARCH_PROVIDER }}
+          SEARCH_API_KEY: ${{ secrets.SEARCH_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          MISTRAL_MODEL: ${{ secrets.MISTRAL_MODEL }}

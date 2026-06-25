@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/crm/auth";
 import {
   getSearchConfig,
-  maskSecret,
+  getProviderKeyStatuses,
   setSetting,
   looksMasked,
+  apiKeySettingKey,
   SETTING_KEYS,
 } from "@/lib/crm/settings";
 import { settingsSchema } from "@/lib/crm/schemas";
@@ -13,15 +14,14 @@ import { flattenZodErrors } from "@/lib/validation";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Renvoie l'état des réglages SANS jamais exposer la clé en clair.
+// État public : fournisseur actif, modèle, et statut (masqué) des clés par
+// fournisseur. Ne renvoie JAMAIS de clé en clair.
 async function publicState() {
-  const cfg = await getSearchConfig();
-  return {
-    provider: cfg.provider,
-    model: cfg.model,
-    configured: Boolean(cfg.apiKey),
-    maskedKey: maskSecret(cfg.apiKey),
-  };
+  const [cfg, keys] = await Promise.all([
+    getSearchConfig(),
+    getProviderKeyStatuses(),
+  ]);
+  return { provider: cfg.provider, model: cfg.model, keys };
 }
 
 export async function GET(req: NextRequest) {
@@ -48,10 +48,10 @@ export async function PUT(req: NextRequest) {
   await setSetting(SETTING_KEYS.searchProvider, provider);
   if (model) await setSetting(SETTING_KEYS.mistralModel, model);
 
-  // No-op si la clé est vide ou si c'est le masque (sinon on détruirait la vraie
-  // clé à chaque enregistrement du formulaire).
+  // La clé est stockée SOUS le fournisseur sélectionné (stockage parallèle).
+  // No-op si vide ou si c'est le masque (sinon on détruirait la clé existante).
   if (apiKey && apiKey.trim() !== "" && !looksMasked(apiKey)) {
-    await setSetting(SETTING_KEYS.searchApiKey, apiKey.trim());
+    await setSetting(apiKeySettingKey(provider), apiKey.trim());
   }
 
   return NextResponse.json(await publicState());

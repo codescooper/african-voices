@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/crm/auth";
-import { getSearchConfig, looksMasked } from "@/lib/crm/settings";
+import {
+  getSearchConfig,
+  getApiKeyForProvider,
+  looksMasked,
+} from "@/lib/crm/settings";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,7 +50,8 @@ export async function POST(req: NextRequest) {
 
   const cfg = await getSearchConfig();
   const useProvider = provider || cfg.provider;
-  const key = providedKey || cfg.apiKey;
+  // Clé à tester : celle saisie, sinon la clé stockée DU fournisseur sélectionné.
+  const key = providedKey || (await getApiKeyForProvider(useProvider));
 
   if (!key) {
     return NextResponse.json({

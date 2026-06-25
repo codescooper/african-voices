@@ -3,11 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+interface KeyStatus {
+  configured: boolean;
+  last4: string | null;
+}
+
 interface SettingsState {
   provider: string;
   model: string;
-  configured: boolean;
-  maskedKey: string | null;
+  keys: Record<string, KeyStatus>;
 }
 
 const PROVIDERS = [
@@ -32,16 +36,25 @@ const PROVIDER_HINTS: Record<string, string> = {
     "Aucune recherche automatique : la file Découvertes se remplit à la main.",
 };
 
+const KEYED_PROVIDERS = ["mistral", "tavily", "brave"] as const;
+const PROVIDER_SHORT: Record<string, string> = {
+  mistral: "Mistral",
+  tavily: "Tavily",
+  brave: "Brave",
+};
+
 export function SettingsForm({ initial }: { initial: SettingsState }) {
   const router = useRouter();
   const [provider, setProvider] = useState(initial.provider);
   const [model, setModel] = useState(initial.model);
   const [apiKey, setApiKey] = useState("");
-  const [state, setState] = useState<SettingsState>(initial);
+  const [keys, setKeys] = useState<Record<string, KeyStatus>>(initial.keys);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [testMsg, setTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState(false);
+
+  const current: KeyStatus = keys[provider] ?? { configured: false, last4: null };
 
   async function save() {
     setBusy(true);
@@ -63,10 +76,9 @@ export function SettingsForm({ initial }: { initial: SettingsState }) {
         return;
       }
       const data: SettingsState = await res.json();
-      setState(data);
-      // Réaligne les champs contrôlés sur l'état serveur (normalisations, défauts).
       setProvider(data.provider);
       setModel(data.model);
+      setKeys(data.keys);
       setApiKey(""); // ne conserve jamais la clé en clair dans le champ
       setSavedMsg("Réglages enregistrés ✓");
     } catch {
@@ -104,10 +116,14 @@ export function SettingsForm({ initial }: { initial: SettingsState }) {
   return (
     <div className="glass max-w-xl space-y-5 p-6">
       <div className="space-y-1.5">
-        <label className="text-sm text-slate-300">Fournisseur de recherche</label>
+        <label className="text-sm text-slate-300">Fournisseur actif</label>
         <select
           value={provider}
-          onChange={(e) => setProvider(e.target.value)}
+          onChange={(e) => {
+            setProvider(e.target.value);
+            setApiKey("");
+            setTestMsg(null);
+          }}
           className="field-input"
         >
           {PROVIDERS.map((p) => (
@@ -122,22 +138,25 @@ export function SettingsForm({ initial }: { initial: SettingsState }) {
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-sm text-slate-300">Clé API</label>
+        <label className="text-sm text-slate-300">
+          Clé API — {PROVIDER_SHORT[provider] ?? provider}
+        </label>
         <input
           type="password"
           value={apiKey}
           onChange={(e) => setApiKey(e.target.value)}
           autoComplete="off"
           placeholder={
-            state.configured
-              ? `Configurée (${state.maskedKey}) — laissez vide pour conserver`
+            current.configured
+              ? `Configurée (••••${current.last4}) — laissez vide pour conserver`
               : "Collez votre clé API ici"
           }
           className="field-input"
         />
         <p className="text-[11px] text-slate-500">
-          La clé est stockée côté serveur et n&apos;est jamais réaffichée. Laissez
-          ce champ vide pour conserver la clé actuelle.
+          La clé est stockée côté serveur, par fournisseur, et n&apos;est jamais
+          réaffichée. Laissez vide pour conserver la clé actuelle de ce
+          fournisseur.
         </p>
       </div>
 
@@ -186,16 +205,23 @@ export function SettingsForm({ initial }: { initial: SettingsState }) {
         </p>
       )}
 
-      <p className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-400">
-        Statut actuel :{" "}
-        {state.configured ? (
-          <span className="text-emerald-300">
-            clé configurée ({state.maskedKey}) · {state.provider}
-          </span>
-        ) : (
-          <span className="text-amber-300">aucune clé configurée</span>
-        )}
-      </p>
+      <div className="space-y-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-400">
+        <p className="font-medium text-slate-300">Clés mémorisées</p>
+        {KEYED_PROVIDERS.map((p) => {
+          const s = keys[p] ?? { configured: false, last4: null };
+          return (
+            <p key={p}>
+              {PROVIDER_SHORT[p]} :{" "}
+              {s.configured ? (
+                <span className="text-emerald-300">configurée (••••{s.last4})</span>
+              ) : (
+                <span className="text-slate-500">non configurée</span>
+              )}
+              {p === provider && <span className="text-brand-light"> · actif</span>}
+            </p>
+          );
+        })}
+      </div>
     </div>
   );
 }

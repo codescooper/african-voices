@@ -260,14 +260,14 @@ Fournisseurs **implémentés** : `mistral` (web_search intégré, **facturé** ~
 
 ### Planifier une tâche quotidienne
 
-Choisir selon l'hébergement :
-
-- **Vercel Cron** — `vercel.json` :
+- **GitHub Action (incluse, recommandée)** — `.github/workflows/crm-research.yml` exécute `npm run crm:research` chaque jour à 06:00 UTC (+ bouton « Run workflow » manuel). Aucune app déployée requise : elle écrit directement dans la base Neon. **Secrets à configurer** (Settings → Secrets and variables → Actions) :
+  - `DATABASE_URL` (obligatoire)
+  - `SEARCH_PROVIDER` (`mistral` | `tavily` | `brave`), `SEARCH_API_KEY` (Tavily/Brave) **ou** `MISTRAL_API_KEY` (+ `MISTRAL_MODEL`)
+- **Vercel Cron** (si l'app est déployée) — `vercel.json` :
   ```json
   { "crons": [{ "path": "/api/admin/ecosystem-crm/research/run", "schedule": "0 6 * * *" }] }
   ```
-  (Ajouter le header `Authorization: Bearer` côté Vercel, ou autoriser l'appel interne.)
-- **GitHub Action** (`.github/workflows/crm-research.yml`) : un job `schedule` qui fait le `curl` ci-dessus avec le secret stocké dans les *secrets* du dépôt.
+  (Protéger l'appel via le header `Authorization: Bearer $CRM_RESEARCH_SECRET`.)
 - **Cron système** : `0 6 * * * curl -X POST … -H "Authorization: Bearer …"`.
 - **Manuel** : `npm run crm:research` quand voulu.
 
