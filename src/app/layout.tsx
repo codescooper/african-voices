@@ -51,6 +51,12 @@ export default function RootLayout({
               >
                 Admin
               </Link>
+              <Link
+                href="/ecosystem-crm"
+                className="rounded-lg px-2.5 py-1.5 text-slate-500 transition hover:bg-white/5 hover:text-white sm:px-3"
+              >
+                CRM
+              </Link>
             </div>
           </nav>
         </header>

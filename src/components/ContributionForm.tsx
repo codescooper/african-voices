@@ -177,7 +177,7 @@ export function ContributionForm() {
               onClick={resetAll}
               className="self-start text-xs text-slate-400 transition hover:text-slate-200"
             >
-              ↺ Recommencer l'enregistrement
+              ↺ Recommencer l&apos;enregistrement
             </button>
           </div>
         )}

@@ -13,6 +13,7 @@ MVP fonctionnel (collecte audio + métadonnées + transcription communautaire + 
 - [x] Prisma : schéma + 2 migrations (`init`, `add_transcriptions`) + seed des prompts
 - [x] Vérifié au runtime (dev-server.log) : POST/GET/PATCH OK, 409 anti-doublon OK ; scripts e2e Playwright présents (`e2e-test.mjs`, `e2e-transcribe.mjs`)
 - [x] Dépôt Git initialisé + commit initial (`a0941b6`, branche `master`) ; `.env` exclu du suivi, `.gitignore` complété
+- [x] **CRM Écosystème** (`/ecosystem-crm`) : 9 modèles Prisma + migration `add_ecosystem_crm`, gate admin (middleware + cookie HMAC signé, `ADMIN_PASSWORD`), 8 entités CRUD via route catch-all `[entity]` + factory générique, UI (tableaux recherche/filtres/tri/pagination/export CSV, dashboard, templates), agent de recherche Mistral (connecteur web_search) configurable via UI Réglages, endpoint sécurisé `research/run` (`CRM_RESEARCH_SECRET`), script `npm run crm:research`, seed CRM idempotent (5 personnes / 6 orgs / 3 ressources / 3 datasets / 15 requêtes). Vérifié : `tsc`, `build`, et tests runtime CRUD/auth/import contre Neon.
 
 ## 🚧 En cours / À faire
 - [ ] Protéger la page `/admin` et la route `PATCH /api/transcriptions/:id` (aucune auth actuellement)

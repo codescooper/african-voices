@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { seedCrm } from "./crm-seed";
 
 const prisma = new PrismaClient();
 
@@ -19,6 +20,10 @@ async function main() {
     }
   }
   console.log(`Seed terminé : ${PROMPTS.length} prompts vérifiés.`);
+
+  // Seed du CRM Écosystème (personnes, organisations, ressources, datasets,
+  // requêtes de recherche). Idempotent.
+  await seedCrm(prisma);
 }
 
 main()

@@ -184,7 +184,101 @@ Permet à n'importe quel utilisateur de transcrire des enregistrements **exploit
 | `npm run prisma:generate`| Génère le client Prisma                     |
 | `npm run prisma:migrate` | Crée/applique une migration en dev          |
 | `npm run prisma:studio`  | Interface d'inspection de la base           |
-| `npm run db:seed`        | Insère les phrases d'amorce                 |
+| `npm run db:migrate`     | Crée/applique une migration en dev          |
+| `npm run db:seed`        | Insère les phrases d'amorce **et** les données CRM |
+| `npm run crm:research`   | Lance l'agent de recherche écosystème       |
+
+## CRM Écosystème
+
+Module interne (route `/ecosystem-crm`, lien « CRM » dans la barre de navigation) pour documenter et suivre tout l'écosystème scientifique, technique et institutionnel autour du projet — focus initial **dioula / jula de Côte d'Ivoire** : chercheurs, organisations, ressources linguistiques, datasets, historique de contact, tâches de suivi, et un **agent de recherche web** qui alimente une file de découvertes à valider manuellement.
+
+### Activer le CRM
+
+1. Définir un mot de passe dans `.env` :
+   ```env
+   ADMIN_PASSWORD=un-mot-de-passe-fort
+   ```
+   Sans cette variable, l'accès au CRM est impossible (le gate refuse la connexion).
+2. Appliquer la migration et insérer les données initiales :
+   ```bash
+   npm run db:migrate   # crée les tables du CRM
+   npm run db:seed      # 5 personnes, 6 organisations, 3 ressources, 3 datasets, 15 requêtes
+   ```
+3. Démarrer (`npm run dev`), ouvrir `/ecosystem-crm`, se connecter avec `ADMIN_PASSWORD`.
+
+> **Sécurité** : un middleware (`src/middleware.ts`) protège toutes les pages `/ecosystem-crm/*` via un cookie de session signé (HMAC + expiration, 12 h). Chaque route API ré-vérifie l'autorisation (`requireAdmin`). C'est un verrou par mot de passe partagé pour un outil interne, pas une auth multi-utilisateurs.
+
+### Pages
+
+| Page                          | Contenu                                                            |
+| ----------------------------- | ----------------------------------------------------------------- |
+| `/ecosystem-crm`              | Tableau de bord (totaux, contacts prioritaires, tâches en retard, relances de la semaine, découvertes à valider) |
+| `/ecosystem-crm/people`       | Personnes ressources (chercheurs, linguistes…)                    |
+| `/ecosystem-crm/organizations`| Organisations (universités, labos, ONG, communautés, médias)      |
+| `/ecosystem-crm/resources`    | Ressources linguistiques (guides, dictionnaires, articles…)       |
+| `/ecosystem-crm/datasets`     | Datasets / corpus                                                 |
+| `/ecosystem-crm/outreach`     | Historique de contact & relances                                  |
+| `/ecosystem-crm/tasks`        | Tâches de suivi                                                   |
+| `/ecosystem-crm/research`     | Requêtes de recherche + bouton « Lancer la recherche »            |
+| `/ecosystem-crm/findings`     | Découvertes web à valider / importer                              |
+| `/ecosystem-crm/templates`    | Messages de contact prêts à l'emploi (chercheur FR, Masakhane EN) |
+| `/ecosystem-crm/settings`     | Configuration de la clé API de recherche                          |
+
+Chaque table offre : recherche, filtres, tri, pagination, création / modification / suppression, et **export CSV** (UTF-8 + BOM, ouvre proprement dans Excel).
+
+### Configurer la recherche web
+
+L'agent `EcosystemResearchAgent` utilise par défaut **Mistral** (connecteur `web_search` intégré). Deux façons de fournir la clé :
+
+- **Via l'interface** (recommandé) : `/ecosystem-crm/settings` → choisir le fournisseur, coller la clé API, cliquer **« Tester la connexion »** puis **Enregistrer**. La clé est stockée côté serveur et **jamais réaffichée** (masquée `••••XXXX`). La valeur de la base prime sur l'environnement.
+- **Via `.env`** (pour CI / cron) :
+  ```env
+  SEARCH_PROVIDER=mistral            # ou tavily | brave
+  MISTRAL_API_KEY=sk-...             # si provider = mistral
+  MISTRAL_MODEL=mistral-medium-latest # optionnel
+  SEARCH_API_KEY=tvly-...            # si provider = tavily ou brave
+  ```
+
+Fournisseurs **implémentés** : `mistral` (web_search intégré, **facturé** ~0,03 $/appel), `tavily` (gratuit ~1000 req/mois, conçu pour l'IA), `brave` (gratuit ~2000 req/mois). Prévus mais non branchés : `serpapi`, `bing`. `manual` = aucune recherche automatique. Sans clé, le mode manuel est appliqué : aucune requête, aucun faux résultat.
+
+> 💡 **Coût** : le connecteur web_search de Mistral est payant. Pour une recherche **gratuite**, choisis **Tavily** ou **Brave** dans Réglages (ou `SEARCH_PROVIDER` + `SEARCH_API_KEY`).
+
+### Lancer une recherche
+
+- **Depuis l'UI** : onglet **Recherche** → bouton « Lancer la recherche » (utilise la session admin).
+- **En ligne de commande** :
+  ```bash
+  npm run crm:research
+  ```
+  Charge les requêtes actives, interroge le web, dédoublonne par URL, score la pertinence, enregistre les découvertes au statut **NEW**, et affiche un rapport.
+- **Via l'endpoint sécurisé** (pour un cron externe) :
+  ```bash
+  curl -X POST https://VOTRE_DOMAINE/api/admin/ecosystem-crm/research/run \
+       -H "Authorization: Bearer $CRM_RESEARCH_SECRET"
+  ```
+  Le secret `CRM_RESEARCH_SECRET` se définit dans `.env`. Cet endpoint accepte aussi la session admin (bouton UI).
+
+### Planifier une tâche quotidienne
+
+Choisir selon l'hébergement :
+
+- **Vercel Cron** — `vercel.json` :
+  ```json
+  { "crons": [{ "path": "/api/admin/ecosystem-crm/research/run", "schedule": "0 6 * * *" }] }
+  ```
+  (Ajouter le header `Authorization: Bearer` côté Vercel, ou autoriser l'appel interne.)
+- **GitHub Action** (`.github/workflows/crm-research.yml`) : un job `schedule` qui fait le `curl` ci-dessus avec le secret stocké dans les *secrets* du dépôt.
+- **Cron système** : `0 6 * * * curl -X POST … -H "Authorization: Bearer …"`.
+- **Manuel** : `npm run crm:research` quand voulu.
+
+### Valider et importer les découvertes
+
+Rien n'est validé automatiquement. Dans **Découvertes** :
+
+1. Examiner chaque résultat (titre, extrait, source, type détecté, score) — un avertissement « non vérifiée » est affiché.
+2. **Marquer revu**, **Rejeter**, ou **Importer comme** personne / organisation / ressource / dataset.
+3. L'import ouvre un formulaire **prérempli** (l'URL et la source sont conservées dans `sourceUrl` / `sourceNotes`). Les e-mails ne sont jamais marqués « vérifiés » automatiquement.
+4. À la création, la découverte passe au statut **IMPORTED** (ré-import bloqué pour éviter les doublons).
 
 ## Notes de conception
 
