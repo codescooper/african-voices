@@ -5,6 +5,7 @@
   "description": "Plateforme de collecte de données vocales africaines (audio + métadonnées)",
   "scripts": {
     "dev": "next dev",
+    "postinstall": "prisma generate",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
