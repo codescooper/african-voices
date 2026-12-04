@@ -1,0 +1,10 @@
+[Unit]
+Description=Agent de recherche du CRM AfricanVoices (remplace le cron GitHub Actions)
+After=docker.service
+
+[Service]
+Type=oneshot
+# Appelle l'endpoint protégé depuis le conteneur : le secret reste dans
+# production.env (variable CRM_RESEARCH_SECRET), jamais dans cette unité.
+ExecStart=/usr/bin/docker exec african-voices-web node -e "fetch('http://127.0.0.1:3000/api/admin/ecosystem-crm/research/run',{method:'POST',headers:{authorization:'Bearer '+process.env.CRM_RESEARCH_SECRET},signal:AbortSignal.timeout(600000)}).then(async r=>{console.log(r.status, (await r.text()).slice(0,500));process.exit(r.ok?0:1)}).catch(e=>{console.error(e);process.exit(1)})"
+TimeoutStartSec=900

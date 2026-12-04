@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Déploie le dernier commit de master sur le kvm4 (lancé à la demande :
+#   sudo systemctl start african-voices-deploy.service
+# Étapes : récupère master → construit les images → sauvegarde la base →
+# migrations → démarre → vérifie /api/health → sinon revient aux images
+# précédentes.
+set -Eeuo pipefail
+
+APP_ROOT="${AV_APP_ROOT:-/opt/african-voices}"
+REPOSITORY="$APP_ROOT/repository"
+DEPLOY_ENV="$APP_ROOT/deploy.env"
+STATE_FILE="$APP_ROOT/deployed.sha"
+LOCK_FILE="/run/lock/african-voices-deploy.lock"
+BRANCH="${AV_GIT_BRANCH:-master}"
+PUBLIC_ORIGIN="https://africanvoices.awema.cloud"
+
+log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
+fail() { log "ERREUR: $*" >&2; exit 1; }
+
+[[ "$(id -u)" -eq 0 ]] || fail "à exécuter en root (via le service systemd)"
+for f in "$APP_ROOT/db.env" "$APP_ROOT/production.env"; do [[ -f "$f" ]] || fail "fichier privé absent: $f"; done
+[[ -d "$REPOSITORY/.git" ]] || fail "dépôt absent: $REPOSITORY"
+mkdir -p "$(dirname "$LOCK_FILE")" "$APP_ROOT/data/uploads"
+chown 1000:1000 "$APP_ROOT/data/uploads"
+exec 9>"$LOCK_FILE"
+flock -n 9 || { log "un déploiement est déjà en cours"; exit 0; }
+
+cd "$REPOSITORY"
+git diff --quiet && git diff --cached --quiet || fail "le dépôt de production contient des modifications locales"
+git fetch --quiet --prune origin "$BRANCH"
+target="$(git rev-parse "origin/$BRANCH")"
+current="$(cat "$STATE_FILE" 2>/dev/null || true)"
+if [[ "$target" == "$current" && "${AV_FORCE:-0}" != 1 ]]; then log "déjà à jour: ${target:0:12}"; exit 0; fi
+git checkout --quiet --detach "$target"
+short="${target:0:12}"
+COMPOSE=(docker compose -p african-voices -f "$REPOSITORY/deploy/kvm4/compose.yaml" --env-file "$DEPLOY_ENV")
+
+log "construction des images ${short}"
+label=(--label "org.opencontainers.image.revision=$target")
+docker build -q --target migrate -t "african-voices-migrate:${short}" "${label[@]}" . >/dev/null
+docker build -q --target runner -t "african-voices-web:${short}" "${label[@]}" . >/dev/null
+
+# Sauvegarde avant toute migration (si la base tourne déjà).
+if docker inspect -f '{{.State.Running}}' african-voices-db 2>/dev/null | grep -q true; then
+  /usr/local/sbin/african-voices-backup "avant-${short}"
+fi
+
+previous_env="$(cat "$DEPLOY_ENV" 2>/dev/null || true)"
+printf 'AV_MIGRATE_IMAGE=african-voices-migrate:%s\nAV_WEB_IMAGE=african-voices-web:%s\n' "$short" "$short" > "$DEPLOY_ENV"
+
+log "migrations + démarrage"
+if ! "${COMPOSE[@]}" up -d --wait --wait-timeout 300 db web; then
+  docker logs --tail 60 african-voices-migrate >&2 || true
+  docker logs --tail 80 african-voices-web >&2 || true
+  if [[ -n "$previous_env" ]]; then
+    log "échec : retour aux images précédentes"
+    printf '%s\n' "$previous_env" > "$DEPLOY_ENV"
+    "${COMPOSE[@]}" up -d --wait --wait-timeout 300 db web || true
+  fi
+  fail "le déploiement ${short} n'est pas sain (les migrations éventuelles restent appliquées ; sauvegarde dans $APP_ROOT/backups)"
+fi
+
+log "vérification"
+docker exec african-voices-web node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>r.json()).then(j=>process.exit(j.status==='ok'?0:1)).catch(()=>process.exit(1))" \
+  || fail "le site ne répond pas sain"
+printf '%s\n' "$target" > "$STATE_FILE"
+log "en ligne : ${short} sur ${PUBLIC_ORIGIN}"
+
+# Garder les 3 dernières versions de chaque image.
+for repo in african-voices-web african-voices-migrate; do
+  docker images "$repo" --format '{{.CreatedAt}}\t{{.Repository}}:{{.Tag}}' | sort -r | tail -n +4 | cut -f2 | xargs -r docker rmi >/dev/null 2>&1 || true
+done
