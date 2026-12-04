@@ -1,13 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/crm/auth";
 import { contributionMetadataSchema, flattenZodErrors } from "@/lib/validation";
 import { ACCEPTED_AUDIO_MIME } from "@/lib/constants";
 import { getMaxAudioBytes, saveAudioFile, deleteAudioFile } from "@/lib/storage";
+import { rateLimit } from "@/lib/rate-limit";
+import { audioMatchesMime } from "@/lib/audio-signature";
 
 export const runtime = "nodejs"; // accès au système de fichiers requis
 
-// GET /api/contributions — liste paginée simple des enregistrements collectés.
-export async function GET() {
+// GET /api/contributions — liste des enregistrements collectés (admin
+// uniquement : expose les métadonnées des contributeurs).
+export async function GET(req: NextRequest) {
+  if (!(await requireAdmin(req))) {
+    return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
+  }
   try {
     const recordings = await prisma.recording.findMany({
       orderBy: { createdAt: "desc" },
@@ -38,6 +45,18 @@ export async function GET() {
 // Corps attendu : multipart/form-data { metadata: JSON string, audio: File }.
 export async function POST(req: NextRequest) {
   let savedFileName: string | null = null;
+  // Anti-spam : 30 envois / 10 min / IP par défaut (CONTRIBUTION_RATE_LIMIT).
+  const retryAfter = rateLimit(req, "contrib", {
+    envVar: "CONTRIBUTION_RATE_LIMIT",
+    defaultMax: 30,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (retryAfter !== null) {
+    return NextResponse.json(
+      { error: "Trop d'envois depuis ce réseau. Réessayez dans quelques minutes." },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } },
+    );
+  }
   try {
     const form = await req.formData();
     const rawMetadata = form.get("metadata");
@@ -105,6 +124,12 @@ export async function POST(req: NextRequest) {
 
     // 4) Écriture du fichier sur disque
     const buffer = Buffer.from(await audio.arrayBuffer());
+    if (!audioMatchesMime(buffer, mimeType)) {
+      return NextResponse.json(
+        { error: "Le contenu du fichier ne correspond pas à un audio valide." },
+        { status: 415 },
+      );
+    }
     savedFileName = await saveAudioFile(buffer, mimeType);
 
     // 5) Persistance en base (contributeur + enregistrement) dans une transaction

@@ -1,9 +1,20 @@
 import { chromium } from "playwright";
 import { mkdir } from "fs/promises";
 
-const BASE = "http://localhost:3000";
+// Usage : ADMIN_PASSWORD=... [E2E_BASE=http://localhost:3000] node <script>
+const BASE = process.env.E2E_BASE || "http://localhost:3000";
 const SHOTS = "e2e-shots";
 const log = (...a) => console.log("•", ...a);
+// Texte unique par exécution : le script reste rejouable sur la même base.
+const TXT = `Salaam aleekum, naka nga def ? (${Date.now()})`;
+
+// Les pages équipe (enregistrements, modération, export) exigent une session.
+async function loginAdmin(context) {
+  const res = await context.request.post(`${BASE}/api/admin/login`, {
+    data: { password: process.env.ADMIN_PASSWORD || "" },
+  });
+  if (!res.ok()) throw new Error(`Connexion admin refusée (${res.status()}) — ADMIN_PASSWORD défini ?`);
+}
 await mkdir(SHOTS, { recursive: true });
 
 const browser = await chromium.launch();
@@ -27,7 +38,7 @@ try {
   await page.screenshot({ path: `${SHOTS}/t1-transcribe.png`, fullPage: true });
 
   const card = cardFor(tid);
-  await card.locator("textarea").fill("Salaam aleekum, naka nga def ?");
+  await card.locator("textarea").fill(TXT);
   await card.getByRole("button", { name: "Soumettre" }).click();
   await page.getByText(/Merci !/).waitFor({ timeout: 20000 }); // assertion page
   await page.screenshot({ path: `${SHOTS}/t2-soumise.png`, fullPage: true });
@@ -45,11 +56,12 @@ try {
   await page.getByText(/déjà transcrit/).waitFor({ timeout: 20000 }); // assertion page
   log("Anti-doublon vérifié (même personne + même audio refusés)");
 
-  // 4) Admin : approuver
+  // 4) Admin : approuver (connexion requise)
+  await loginAdmin(context);
   await page.goto(`${BASE}/admin/transcriptions`, { waitUntil: "networkidle", timeout: 30000 });
   const adminCard = page
     .locator("div.glass")
-    .filter({ hasText: "Salaam aleekum, naka nga def ?" });
+    .filter({ hasText: TXT });
   await adminCard.waitFor({ timeout: 15000 });
   await page.screenshot({ path: `${SHOTS}/t3-admin.png`, fullPage: true });
   await adminCard.getByRole("button", { name: /Approuver/ }).click();
@@ -61,7 +73,7 @@ try {
   const resp = await context.request.get(`${BASE}/api/transcriptions?status=APPROVED`);
   const json = await resp.json();
   const approved = (json.transcriptions || []).some(
-    (t) => t.text === "Salaam aleekum, naka nga def ?",
+    (t) => t.text === TXT,
   );
   log(`API : transcription approuvée présente = ${approved}`);
   if (!approved) ok = false;

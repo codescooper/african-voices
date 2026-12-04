@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/admin-page";
 import {
   TranscriptionModerationRow,
   ModerationItem,
@@ -7,6 +8,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminTranscriptionsPage() {
+  await requireAdminPage("/admin/transcriptions");
   const [transcriptions, counts] = await Promise.all([
     prisma.transcription.findMany({
       orderBy: [{ status: "asc" }, { createdAt: "desc" }],
@@ -36,10 +38,6 @@ export default async function AdminTranscriptionsPage() {
         <p className="text-sm text-slate-400">
           {countOf("PENDING")} en attente · {countOf("APPROVED")} approuvées ·{" "}
           {countOf("REJECTED")} rejetées
-        </p>
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
-          ⚠️ Page non protégée dans ce MVP. À sécuriser par une authentification
-          admin avant toute mise en production.
         </p>
       </section>
 

@@ -3,6 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+// Destinations autorisées après connexion (chemins internes protégés uniquement,
+// jamais une URL externe ni `//hote` : évite la redirection ouverte).
+const SAFE_PREFIXES = ["/ecosystem-crm", "/admin", "/recordings"];
+function isSafeDest(from: string | undefined): from is string {
+  if (!from || from.startsWith("//") || from.includes("\\")) return false;
+  return SAFE_PREFIXES.some((p) => from.startsWith(p));
+}
+
 export function LoginForm({ from }: { from: string }) {
   const router = useRouter();
   const [password, setPassword] = useState("");
@@ -25,7 +33,7 @@ export function LoginForm({ from }: { from: string }) {
         return;
       }
       // Redirige vers la page demandée (ou le dashboard) une fois connecté.
-      const dest = from && from.startsWith("/ecosystem-crm") ? from : "/ecosystem-crm";
+      const dest = isSafeDest(from) ? from : "/ecosystem-crm";
       router.replace(dest);
       router.refresh();
     } catch {

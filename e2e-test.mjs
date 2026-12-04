@@ -1,9 +1,18 @@
 import { chromium } from "playwright";
 import { mkdir } from "fs/promises";
 
-const BASE = "http://localhost:3000";
+// Usage : ADMIN_PASSWORD=... [E2E_BASE=http://localhost:3000] node <script>
+const BASE = process.env.E2E_BASE || "http://localhost:3000";
 const SHOTS = "e2e-shots";
 const log = (...a) => console.log("•", ...a);
+
+// Les pages équipe (enregistrements, modération, export) exigent une session.
+async function loginAdmin(context) {
+  const res = await context.request.post(`${BASE}/api/admin/login`, {
+    data: { password: process.env.ADMIN_PASSWORD || "" },
+  });
+  if (!res.ok()) throw new Error(`Connexion admin refusée (${res.status()}) — ADMIN_PASSWORD défini ?`);
+}
 
 await mkdir(SHOTS, { recursive: true });
 
@@ -62,9 +71,10 @@ try {
   await page.screenshot({ path: `${SHOTS}/5-succes.png`, fullPage: true });
   log("Soumission réussie (écran de confirmation)");
 
-  // 6) Page enregistrements
+  // 6) Page enregistrements (réservée à l'équipe)
+  await loginAdmin(context);
   await page.goto(`${BASE}/recordings`, { waitUntil: "networkidle", timeout: 30000 });
-  await page.getByText("PW_Test").waitFor({ timeout: 15000 });
+  await page.getByText("PW_Test").first().waitFor({ timeout: 15000 });
   await page.screenshot({ path: `${SHOTS}/6-enregistrements.png`, fullPage: true });
   log("Enregistrement visible dans la liste");
 

@@ -171,7 +171,9 @@ Permet à n'importe quel utilisateur de transcrire des enregistrements **exploit
 | `GET /api/transcriptions?status=PENDING` | Lister les transcriptions (modération) |
 | `PATCH /api/transcriptions/:id` | Modérer `{ status: "APPROVED" \| "REJECTED" }` |
 
-> ⚠️ **Sécurité** : la page `/admin` et la route `PATCH` ne sont **pas protégées** dans ce MVP. Ajoutez une authentification admin avant toute mise en production.
+> 🔒 **Sécurité** : la modération (`/admin/*`), la liste des enregistrements (`/recordings`), l'export CSV (`/api/export`) et les API de lecture/modération (`GET /api/transcriptions`, `PATCH /api/transcriptions/:id`, `GET /api/contributions`) exigent la même session admin que le CRM (`ADMIN_PASSWORD`). Restent publics : contribuer (`/`), transcrire (`/transcribe`) et la lecture audio utilisée pour transcrire. Les envois publics sont limités par IP (`CONTRIBUTION_RATE_LIMIT`, `TRANSCRIPTION_RATE_LIMIT`) et le contenu audio est vérifié (signature du fichier).
+>
+> Vérification rapide : `npm run test:security` (serveur lancé ; `E2E_BASE` pour une autre URL).
 
 ## Scripts npm
 

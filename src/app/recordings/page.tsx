@@ -1,8 +1,10 @@
 import { RecordingsList } from "@/components/RecordingsList";
+import { requireAdminPage } from "@/lib/admin-page";
 
 export const dynamic = "force-dynamic";
 
-export default function RecordingsPage() {
+export default async function RecordingsPage() {
+  await requireAdminPage("/recordings");
   return (
     <div className="space-y-6">
       <section className="flex flex-wrap items-end justify-between gap-3">
