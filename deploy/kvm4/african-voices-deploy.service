@@ -1,0 +1,12 @@
+[Unit]
+Description=Déploie le dernier commit de master d'AfricanVoices (à la demande)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/african-voices-update
+TimeoutStartSec=1800
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

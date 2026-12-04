@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Sauvegarde locale AfricanVoices (kvm4) :
+#  - base : pg_dump compressé, 14 derniers conservés ;
+#  - audios : copie miroir en ajout seul (les fichiers audio ne sont jamais
+#    modifiés ; une suppression accidentelle dans uploads/ ne se propage pas).
+# Usage : african-voices-backup [étiquette]   (lancé chaque nuit par le timer)
+# Limite : même disque que la production. Copie hors serveur à ajouter.
+set -Eeuo pipefail
+
+APP_ROOT="${AV_APP_ROOT:-/opt/african-voices}"
+BACKUP_DIR="$APP_ROOT/backups"
+KEEP=14
+tag="${1:-quotidienne}"
+
+log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
+[[ "$(id -u)" -eq 0 ]] || { log "ERREUR: à exécuter en root"; exit 1; }
+mkdir -p "$BACKUP_DIR/db" "$BACKUP_DIR/audio"
+chmod 700 "$BACKUP_DIR"
+
+file="$BACKUP_DIR/db/african-voices-$(date -u +%Y%m%dT%H%M%SZ)-${tag}.sql.gz"
+log "base -> $file"
+docker exec african-voices-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' | gzip > "$file.part"
+mv "$file.part" "$file"; chmod 600 "$file"
+ls -1t "$BACKUP_DIR"/db/african-voices-*.sql.gz | tail -n +$((KEEP + 1)) | xargs -r rm -f
+
+log "audios -> $BACKUP_DIR/audio"
+rsync -a --ignore-existing "$APP_ROOT/data/uploads/" "$BACKUP_DIR/audio/"
+log "sauvegarde terminée ($(find "$BACKUP_DIR/audio" -type f | wc -l) fichiers audio)"

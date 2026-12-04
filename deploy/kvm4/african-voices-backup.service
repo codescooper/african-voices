@@ -1,0 +1,10 @@
+[Unit]
+Description=Sauvegarde locale AfricanVoices (base + audios)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/african-voices-backup
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

@@ -1,0 +1,95 @@
+# AfricanVoices sur le kvm4 — https://africanvoices.awema.cloud
+# Lancé par /usr/local/sbin/african-voices-update (images construites depuis master).
+# Fichiers privés hors dépôt : /opt/african-voices/{db.env,production.env,deploy.env}.
+name: african-voices
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: african-voices-db
+    restart: unless-stopped
+    env_file:
+      - /opt/african-voices/db.env
+    volumes:
+      - /opt/african-voices/data/postgres:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "3"
+
+  # Migrations Prisma (une fois par déploiement, avant le site).
+  migrate:
+    image: ${AV_MIGRATE_IMAGE:?AV_MIGRATE_IMAGE is required}
+    container_name: african-voices-migrate
+    restart: "no"
+    env_file:
+      - /opt/african-voices/production.env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
+  web:
+    image: ${AV_WEB_IMAGE:?AV_WEB_IMAGE is required}
+    container_name: african-voices-web
+    restart: unless-stopped
+    env_file:
+      - /opt/african-voices/production.env
+    environment:
+      AUDIO_STORAGE_DIR: /app/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      # Audios collectés : sur le disque du serveur, hors conteneur (durables).
+      - /opt/african-voices/data/uploads:/app/uploads
+    networks:
+      - internal
+      - coolify
+    mem_limit: 768m
+    cpus: 1.5
+    pids_limit: 200
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+      - /app/.next/cache:rw,noexec,nosuid,size=128m,uid=1000,gid=1000
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: coolify
+      traefik.http.routers.african-voices.rule: Host(`africanvoices.awema.cloud`)
+      traefik.http.routers.african-voices.entrypoints: https
+      traefik.http.routers.african-voices.tls: "true"
+      traefik.http.routers.african-voices.tls.certresolver: letsencrypt
+      traefik.http.services.african-voices.loadbalancer.server.port: "3000"
+      traefik.http.routers.african-voices-http.rule: Host(`africanvoices.awema.cloud`)
+      traefik.http.routers.african-voices-http.entrypoints: http
+      traefik.http.routers.african-voices-http.middlewares: african-voices-https
+      traefik.http.middlewares.african-voices-https.redirectscheme.scheme: https
+      traefik.http.middlewares.african-voices-https.redirectscheme.permanent: "true"
+    logging: *logging
+
+networks:
+  internal:
+    name: african-voices-internal
+  coolify:
+    external: true
