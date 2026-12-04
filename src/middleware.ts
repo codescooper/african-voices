@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CRM_COOKIE_NAME, verifySessionToken } from "@/lib/crm/auth";
 
-// Protège toutes les pages du CRM Écosystème par le gate mot de passe.
-// NOTE : le `matcher` ne couvre QUE les pages `/ecosystem-crm/*`. Les routes API
+// Protège par le gate mot de passe toutes les pages réservées à l'équipe :
+// CRM Écosystème (`/ecosystem-crm/*`), modération (`/admin/*`) et liste des
+// enregistrements collectés (`/recordings`, qui expose les métadonnées des
+// contributeurs et le lien d'export).
+// NOTE : le `matcher` ne couvre QUE ces pages. Les routes API
 // (`/api/...`) ne sont volontairement PAS interceptées ici — elles appliquent
 // leur propre contrôle (`requireAdmin()` par cookie pour le CRUD/settings,
 // `CRM_RESEARCH_SECRET` par Bearer pour l'endpoint de recherche déclenchable par
@@ -27,5 +30,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/ecosystem-crm/:path*"],
+  matcher: ["/ecosystem-crm/:path*", "/admin/:path*", "/recordings/:path*"],
 };

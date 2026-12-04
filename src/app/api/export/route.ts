@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/crm/auth";
 import { prisma } from "@/lib/prisma";
 import { toCsv, UTF8_BOM } from "@/lib/csv";
 
@@ -7,7 +8,11 @@ export const dynamic = "force-dynamic";
 
 // GET /api/export — exporte tout le jeu de données (enregistrements + métadonnées
 // du contributeur + prompt éventuel) au format CSV téléchargeable.
-export async function GET() {
+// Admin uniquement : contient les métadonnées personnelles des contributeurs.
+export async function GET(req: NextRequest) {
+  if (!(await requireAdmin(req))) {
+    return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
+  }
   try {
     const recordings = await prisma.recording.findMany({
       orderBy: { createdAt: "asc" },

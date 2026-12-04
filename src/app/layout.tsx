@@ -40,22 +40,10 @@ export default function RootLayout({
                 Transcrire
               </Link>
               <Link
-                href="/recordings"
-                className="rounded-lg px-2.5 py-1.5 text-slate-300 transition hover:bg-white/5 hover:text-white sm:px-3"
-              >
-                Enregistrements
-              </Link>
-              <Link
-                href="/admin/transcriptions"
-                className="rounded-lg px-2.5 py-1.5 text-slate-500 transition hover:bg-white/5 hover:text-white sm:px-3"
-              >
-                Admin
-              </Link>
-              <Link
                 href="/ecosystem-crm"
                 className="rounded-lg px-2.5 py-1.5 text-slate-500 transition hover:bg-white/5 hover:text-white sm:px-3"
               >
-                CRM
+                Équipe
               </Link>
             </div>
           </nav>

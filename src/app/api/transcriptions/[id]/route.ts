@@ -1,17 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/crm/auth";
 import { transcriptionReviewSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 
 // PATCH /api/transcriptions/[id] — modération : approuver ou rejeter.
-// NOTE MVP : cette route n'est pas protégée par authentification. À sécuriser
-// (auth admin) avant toute mise en production.
+// Réservée aux modérateurs : exige une session admin valide (cookie signé).
 export async function PATCH(
   req: NextRequest,
   { params }: { params: { id: string } },
 ) {
+  if (!(await requireAdmin(req))) {
+    return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
+  }
   try {
     const body = await req.json().catch(() => null);
     const result = transcriptionReviewSchema.safeParse(body);

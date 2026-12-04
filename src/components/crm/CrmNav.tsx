@@ -15,6 +15,8 @@ const TABS = [
   { href: "/ecosystem-crm/findings", label: "Découvertes" },
   { href: "/ecosystem-crm/templates", label: "Templates" },
   { href: "/ecosystem-crm/settings", label: "Réglages" },
+  { href: "/recordings", label: "Enregistrements" },
+  { href: "/admin/transcriptions", label: "Modération" },
 ];
 
 export function CrmNav() {

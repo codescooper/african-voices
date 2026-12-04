@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/crm/auth";
+import { rateLimit } from "@/lib/rate-limit";
 import { transcriptionSchema, flattenZodErrors } from "@/lib/validation";
 
 export const runtime = "nodejs";
 
-// GET /api/transcriptions?status=PENDING — liste pour la modération (admin).
+// GET /api/transcriptions?status=PENDING — liste pour la modération (admin
+// uniquement : expose le texte de toutes les transcriptions).
 export async function GET(req: NextRequest) {
+  if (!(await requireAdmin(req))) {
+    return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
+  }
   try {
     const statusParam = req.nextUrl.searchParams.get("status");
     const allowed = ["PENDING", "APPROVED", "REJECTED"] as const;
@@ -35,6 +41,18 @@ export async function GET(req: NextRequest) {
 
 // POST /api/transcriptions — soumission d'une transcription communautaire.
 export async function POST(req: NextRequest) {
+  // Anti-spam : 120 transcriptions / 10 min / IP par défaut (TRANSCRIPTION_RATE_LIMIT).
+  const retryAfter = rateLimit(req, "transcription", {
+    envVar: "TRANSCRIPTION_RATE_LIMIT",
+    defaultMax: 120,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (retryAfter !== null) {
+    return NextResponse.json(
+      { error: "Trop de transcriptions depuis ce réseau. Réessayez dans quelques minutes." },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } },
+    );
+  }
   try {
     const body = await req.json().catch(() => null);
     if (!body) {
