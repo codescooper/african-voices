@@ -18,7 +18,7 @@ function safeEqual(a: string, b: string): boolean {
 // POST /api/admin/ecosystem-crm/research/run
 // Déclenche l'agent de recherche. Accès : Bearer CRM_RESEARCH_SECRET (cron
 // externe) OU session admin (bouton dans l'UI). Volontairement HORS du matcher
-// du middleware pour rester appelable sans cookie par un cron.
+// du proxy pour rester appelable sans cookie par un cron.
 export async function POST(req: NextRequest) {
   const secret = process.env.CRM_RESEARCH_SECRET;
   const auth = req.headers.get("authorization") || "";

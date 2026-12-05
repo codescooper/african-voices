@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CRM_COOKIE_NAME, verifySessionToken } from "@/lib/crm/auth";
 
+// Proxy Next.js 16 (ex-« middleware »).
 // Protège par le gate mot de passe toutes les pages réservées à l'équipe :
 // CRM Écosystème (`/ecosystem-crm/*`), modération (`/admin/*`) et liste des
 // enregistrements collectés (`/recordings`, qui expose les métadonnées des
@@ -10,7 +11,7 @@ import { CRM_COOKIE_NAME, verifySessionToken } from "@/lib/crm/auth";
 // leur propre contrôle (`requireAdmin()` par cookie pour le CRUD/settings,
 // `CRM_RESEARCH_SECRET` par Bearer pour l'endpoint de recherche déclenchable par
 // un cron externe). C'est de la défense en profondeur.
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
   // La page de login est toujours accessible (sinon boucle de redirection).

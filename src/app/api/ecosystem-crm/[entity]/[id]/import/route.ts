@@ -26,8 +26,9 @@ class AlreadyImportedError extends Error {}
 // le double-import concurrent (TOCTOU).
 export async function POST(
   req: NextRequest,
-  { params }: { params: { entity: string; id: string } },
+  { params: paramsPromise }: { params: Promise<{ entity: string; id: string }> },
 ) {
+  const params = await paramsPromise;
   if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
   }

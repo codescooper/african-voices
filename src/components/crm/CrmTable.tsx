@@ -101,7 +101,7 @@ export function CrmTable({ entityKey }: { entityKey: string }) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Debounce de la recherche.
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {

@@ -7,7 +7,7 @@ import { DEFAULT_MAX_AUDIO_BYTES } from "./constants";
 // Reste hors de /public : les fichiers sont servis via la route /api/audio/[id].
 export function getStorageDir(): string {
   const dir = process.env.AUDIO_STORAGE_DIR || "uploads";
-  return path.isAbsolute(dir) ? dir : path.join(process.cwd(), dir);
+  return path.isAbsolute(dir) ? dir : path.join(/* turbopackIgnore: true */ process.cwd(), dir);
 }
 
 export function getMaxAudioBytes(): number {
@@ -37,7 +37,7 @@ export async function saveAudioFile(
   const dir = getStorageDir();
   await fs.mkdir(dir, { recursive: true });
   const fileName = `${randomUUID()}.${extensionForMime(mimeType)}`;
-  await fs.writeFile(path.join(dir, fileName), buffer);
+  await fs.writeFile(path.join(/* turbopackIgnore: true */ dir, fileName), buffer);
   return fileName;
 }
 

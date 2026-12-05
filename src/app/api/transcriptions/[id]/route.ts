@@ -10,8 +10,9 @@ export const runtime = "nodejs";
 // Réservée aux modérateurs : exige une session admin valide (cookie signé).
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } },
+  { params: paramsPromise }: { params: Promise<{ id: string }> },
 ) {
+  const params = await paramsPromise;
   if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
   }

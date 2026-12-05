@@ -1,7 +1,7 @@
 // Authentification « gate léger » du CRM Écosystème.
 //
 // IMPORTANT : ce module doit rester **compatible Edge runtime** (il est importé
-// par src/middleware.ts). N'utiliser QUE l'API Web Crypto standard — surtout pas
+// par src/proxy.ts). N'utiliser QUE l'API Web Crypto standard — surtout pas
 // `node:crypto` ni `@/lib/prisma`.
 //
 // Modèle : un cookie de session contient `base64url(payload).base64url(hmac)` où
@@ -113,7 +113,7 @@ interface CookieCarrier {
 }
 
 // `true` si la requête porte un cookie de session valide. À appeler en tête de
-// chaque route API admin (defense in depth, en plus du middleware).
+// chaque route API admin (defense in depth, en plus du proxy).
 export async function requireAdmin(req: CookieCarrier): Promise<boolean> {
   const token = req.cookies.get(CRM_COOKIE_NAME)?.value;
   return verifySessionToken(token);
