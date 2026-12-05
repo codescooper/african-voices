@@ -1,6 +1,6 @@
 "use client";
 
-import { AGE_RANGES, COUNTRIES, GENDERS, LANGUAGES } from "@/lib/constants";
+import { CONTRIBUTOR_AGE_RANGES, COUNTRIES, GENDERS, LANGUAGES } from "@/lib/constants";
 
 export interface MetadataState {
   pseudonym: string;
@@ -66,7 +66,7 @@ export function MetadataFields({ values, errors, onChange }: Props) {
           onChange={(e) => onChange({ ageRange: e.target.value })}
         >
           <option value="">— Sélectionner —</option>
-          {AGE_RANGES.map((a) => (
+          {CONTRIBUTOR_AGE_RANGES.map((a) => (
             <option key={a.value} value={a.value} className="bg-slate-800">
               {a.label}
             </option>
@@ -183,8 +183,18 @@ export function MetadataFields({ values, errors, onChange }: Props) {
             onChange={(e) => onChange({ consent: e.target.checked })}
           />
           <span>
-            Je consens à ce que ma voix et les métadonnées fournies soient
-            collectées et utilisées dans le cadre du projet AfricanVoices.{" "}
+            J&apos;ai 18 ans ou plus. J&apos;ai lu{" "}
+            <a
+              href="/consentement"
+              target="_blank"
+              rel="noopener"
+              className="font-medium text-amber-300 underline underline-offset-2"
+            >
+              la note de consentement
+            </a>{" "}
+            et j&apos;accepte que ma voix et ces informations soient publiées
+            dans un jeu de données ouvert (licence CC BY 4.0), sans mon nom
+            réel.{" "}
             <span className="text-rose-400">*</span>
           </span>
         </label>

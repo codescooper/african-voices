@@ -20,6 +20,8 @@ model Contributor {
   region         String? // région / ville facultative
   nativeLanguage String // langue / dialecte maternel déclaré
   consent        Boolean  @default(false) // consentement explicite à la collecte
+  consentVersion String? // version du texte /consentement acceptée (voir src/lib/consent.ts)
+  consentedAt    DateTime? // date de l'acceptation
   createdAt      DateTime @default(now())
 
   recordings Recording[]

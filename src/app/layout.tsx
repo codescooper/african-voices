@@ -50,7 +50,10 @@ export default function RootLayout({
         </header>
         <main className="mx-auto max-w-3xl px-4 py-10">{children}</main>
         <footer className="mx-auto max-w-3xl px-4 py-10 text-center text-xs text-slate-500">
-          AfricanVoices · MVP de collecte de données vocales
+          AfricanVoices · collecte de données vocales ·{" "}
+          <Link href="/consentement" className="underline underline-offset-2 hover:text-slate-300">
+            Consentement et licence
+          </Link>
         </footer>
       </body>
     </html>

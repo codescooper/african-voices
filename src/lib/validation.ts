@@ -11,9 +11,13 @@ export const contributionMetadataSchema = z.object({
     .min(2, "Le pseudonyme doit contenir au moins 2 caractères.")
     .max(60, "Le pseudonyme ne peut pas dépasser 60 caractères."),
 
-  ageRange: z.enum(AGE_RANGE_VALUES as [string, ...string[]], {
-    errorMap: () => ({ message: "Tranche d'âge invalide." }),
-  }),
+  ageRange: z
+    .enum(AGE_RANGE_VALUES as [string, ...string[]], {
+      errorMap: () => ({ message: "Tranche d'âge invalide." }),
+    })
+    .refine((v) => v !== "UNDER_18", {
+      message: "Pour l'instant, seules les personnes de 18 ans et plus peuvent contribuer.",
+    }),
 
   gender: z.enum(GENDER_VALUES as [string, ...string[]], {
     errorMap: () => ({ message: "Genre invalide." }),

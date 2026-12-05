@@ -16,12 +16,22 @@ export default async function RecordingsPage() {
             Les 100 contributions les plus récentes.
           </p>
         </div>
-        <a
-          href="/api/export"
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-rose-500/30 transition hover:brightness-110"
-        >
-          ⬇ Exporter en CSV
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href="/api/export"
+            title="Tout, avec pseudonymes : usage interne à l'équipe"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:bg-white/10"
+          >
+            ⬇ Export interne
+          </a>
+          <a
+            href="/api/export?public=1"
+            title="Enregistrements validés et consentis, sans pseudonyme : version publiable"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-rose-500/30 transition hover:brightness-110"
+          >
+            ⬇ Dataset publiable
+          </a>
+        </div>
       </section>
 
       <RecordingsList />

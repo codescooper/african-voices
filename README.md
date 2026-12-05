@@ -132,7 +132,7 @@ Ouvrez **http://localhost:3000**.
 2. Cliquez sur **« Démarrer l'enregistrement »** → autorisez l'accès au micro.
 3. Parlez quelques secondes, puis **« Arrêter »**.
 4. Réécoutez l'extrait dans le lecteur de prévisualisation.
-5. Remplissez les métadonnées et cochez le **consentement** (obligatoire).
+5. Remplissez les métadonnées et cochez le **consentement** (obligatoire, 18 ans et plus — texte sur `/consentement`).
 6. Cliquez sur **« Soumettre la contribution »**.
 7. Un message de confirmation avec une référence s'affiche.
 8. Allez sur **/recordings** : votre enregistrement apparaît et est rejouable.
@@ -153,6 +153,8 @@ Ouvre Prisma Studio (http://localhost:5555) : inspectez les tables `Contributor`
 - Ou directement : `GET http://localhost:3000/api/export` → télécharge `african-voices-export-AAAA-MM-JJ.csv`.
 
 Une ligne par enregistrement : identifiants, langue, transcription, **URL de l'audio** (`/api/audio/<id>`), métadonnées techniques (type MIME, taille, durée), profil du contributeur (pseudonyme, âge, genre, pays, région, langue maternelle, consentement) et prompt éventuel. Encodage UTF-8 avec BOM pour un affichage correct des accents dans Excel.
+
+Deux exports (équipe uniquement) : `/api/export` (interne, avec pseudonymes) et `/api/export?public=1` (version publiable : enregistrements validés et consentis d'adultes, sans pseudonyme). Licence du dataset (CC BY 4.0), consentement, règle des 18 ans et demandes de retrait : voir [docs/DATASET.md](docs/DATASET.md) et la page publique `/consentement`.
 
 ## Transcription communautaire
 
