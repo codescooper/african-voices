@@ -48,6 +48,9 @@ export const LANGUAGES = [
 ] as const;
 
 export const AGE_RANGE_VALUES = AGE_RANGES.map((a) => a.value);
+
+// Tranches proposées dans le formulaire : contribution réservée aux 18 ans et plus.
+export const CONTRIBUTOR_AGE_RANGES = AGE_RANGES.filter((a) => a.value !== "UNDER_18");
 export const GENDER_VALUES = GENDERS.map((g) => g.value);
 export const COUNTRY_VALUES = COUNTRIES.map((c) => c.value);
 

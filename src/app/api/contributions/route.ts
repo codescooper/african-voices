@@ -1,3 +1,4 @@
+import { CONSENT_VERSION } from "@/lib/consent";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/crm/auth";
@@ -143,6 +144,8 @@ export async function POST(req: NextRequest) {
           region: meta.region || null,
           nativeLanguage: meta.nativeLanguage,
           consent: meta.consent,
+          consentVersion: CONSENT_VERSION,
+          consentedAt: new Date(),
         },
       });
 

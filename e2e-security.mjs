@@ -47,5 +47,23 @@ const upOk = up.status === 415; // refusé par la vérification du contenu
 if (!upOk) ok = false;
 console.log(`${upOk ? "✓" : "✗"} POST /api/contributions (faux audio) → ${up.status}`);
 
+// Contribution déclarée « moins de 18 ans » : refusée (422, données invalides) avant tout stockage.
+const fdMinor = new FormData();
+fdMinor.append("metadata", JSON.stringify({
+  pseudonym: "e2e", ageRange: "UNDER_18", gender: "UNDISCLOSED",
+  country: "CI", nativeLanguage: "Dioula", language: "Dioula", consent: true, durationMs: 1000,
+}));
+fdMinor.append("audio", new Blob(["pas un audio"], { type: "audio/webm" }), "mineur.webm");
+const minor = await fetch(`${BASE}/api/contributions`, { method: "POST", body: fdMinor });
+const minorOk = minor.status === 422;
+if (!minorOk) ok = false;
+console.log(`${minorOk ? "✓" : "✗"} POST /api/contributions (moins de 18 ans) → ${minor.status}`);
+
+// Page publique de consentement.
+const cons = await fetch(`${BASE}/consentement`, { redirect: "manual" });
+const consOk = cons.status === 200;
+if (!consOk) ok = false;
+console.log(`${consOk ? "✓" : "✗"} GET /consentement → ${cons.status}`);
+
 console.log(ok ? "\nRESULT: PASS ✅" : "\nRESULT: FAIL ❌");
 process.exit(ok ? 0 : 1);

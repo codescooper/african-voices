@@ -123,6 +123,14 @@ export function ContributionForm() {
             </svg>
           </div>
           <p className="text-xs text-slate-400">Référence : {submit.id}</p>
+          <p className="text-xs text-slate-400">
+            Gardez cette référence : elle vous permet de demander le retrait de
+            votre enregistrement (voir{" "}
+            <a href="/consentement" className="underline underline-offset-2">
+              la note de consentement
+            </a>
+            ).
+          </p>
           <button
             type="button"
             onClick={resetAll}
