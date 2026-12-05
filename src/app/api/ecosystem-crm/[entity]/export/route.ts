@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { entity: string } },
+  { params: paramsPromise }: { params: Promise<{ entity: string }> },
 ) {
+  const params = await paramsPromise;
   return crmExport(req, params.entity);
 }

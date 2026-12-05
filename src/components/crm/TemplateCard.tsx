@@ -12,7 +12,7 @@ export function TemplateCard({
   body: string;
 }) {
   const [copied, setCopied] = useState<"subject" | "body" | "all" | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 

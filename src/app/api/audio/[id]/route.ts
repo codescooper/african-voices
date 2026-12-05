@@ -7,8 +7,9 @@ export const runtime = "nodejs";
 // GET /api/audio/[id] — diffuse le fichier audio associé à un enregistrement.
 export async function GET(
   _req: NextRequest,
-  { params }: { params: { id: string } },
+  { params: paramsPromise }: { params: Promise<{ id: string }> },
 ) {
+  const params = await paramsPromise;
   try {
     const recording = await prisma.recording.findUnique({
       where: { id: params.id },

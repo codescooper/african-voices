@@ -8,7 +8,7 @@ MVP d'une plateforme de **collecte de données vocales africaines** : enregistre
 
 | Domaine            | Choix                                            |
 | ------------------ | ------------------------------------------------ |
-| Framework          | Next.js 14 (App Router) + TypeScript             |
+| Framework          | Next.js 16 (App Router) + React 19 + TypeScript  |
 | Base de données    | PostgreSQL                                        |
 | ORM                | Prisma                                            |
 | Validation         | Zod (partagée client **et** serveur)             |
@@ -210,7 +210,7 @@ Module interne (route `/ecosystem-crm`, lien « CRM » dans la barre de navigati
    ```
 3. Démarrer (`npm run dev`), ouvrir `/ecosystem-crm`, se connecter avec `ADMIN_PASSWORD`.
 
-> **Sécurité** : un middleware (`src/middleware.ts`) protège toutes les pages `/ecosystem-crm/*` via un cookie de session signé (HMAC + expiration, 12 h). Chaque route API ré-vérifie l'autorisation (`requireAdmin`). C'est un verrou par mot de passe partagé pour un outil interne, pas une auth multi-utilisateurs.
+> **Sécurité** : le proxy Next.js (`src/proxy.ts`, ex-middleware) protège les pages `/ecosystem-crm/*`, `/admin/*` et `/recordings` via un cookie de session signé (HMAC + expiration, 12 h). Chaque route API ré-vérifie l'autorisation (`requireAdmin`). C'est un verrou par mot de passe partagé pour un outil interne, pas une auth multi-utilisateurs.
 
 ### Pages
 

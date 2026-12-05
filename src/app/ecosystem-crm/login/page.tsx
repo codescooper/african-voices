@@ -2,14 +2,15 @@ import { LoginForm } from "@/components/crm/LoginForm";
 
 export const dynamic = "force-dynamic";
 
-export default function CrmLoginPage({
+export default async function CrmLoginPage({
   searchParams,
 }: {
-  searchParams: { from?: string };
+  searchParams: Promise<{ from?: string }>;
 }) {
+  const { from } = await searchParams;
   return (
     <div className="py-10">
-      <LoginForm from={searchParams.from ?? "/ecosystem-crm"} />
+      <LoginForm from={from ?? "/ecosystem-crm"} />
     </div>
   );
 }
