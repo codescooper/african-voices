@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getSearchConfig } from "@/lib/crm/settings";
 import { mistralSearch } from "./mistral";
-import { tavilySearch } from "./tavily";
 import { braveSearch } from "./brave";
 import type { RawFinding, RunReport } from "./types";
 
@@ -62,15 +61,13 @@ async function searchWithProvider(
   switch (provider) {
     case "mistral":
       return mistralSearch(query, apiKey, model);
-    case "tavily":
-      return tavilySearch(query, apiKey);
     case "brave":
       return braveSearch(query, apiKey);
     // Encore non implémentés : repli explicite plutôt qu'un faux résultat.
     case "serpapi":
     case "bing":
       throw new Error(
-        `Fournisseur « ${provider} » non encore implémenté. Utilisez Mistral, Tavily ou Brave.`,
+        `Fournisseur « ${provider} » non encore implémenté. Utilisez Mistral ou Brave.`,
       );
     default:
       return [];

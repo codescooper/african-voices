@@ -15,7 +15,7 @@ export default async function SettingsPage() {
         <h1 className="text-2xl font-bold text-slate-100">Réglages</h1>
         <p className="text-sm text-slate-400">
           Configurez le fournisseur de recherche web de l&apos;agent. Les clés de
-          Mistral, Tavily et Brave sont mémorisées séparément : basculez de
+          Mistral et Brave sont mémorisées séparément : basculez de
           fournisseur sans recoller la clé.
         </p>
       </div>

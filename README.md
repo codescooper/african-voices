@@ -194,7 +194,7 @@ Permet à n'importe quel utilisateur de transcrire des enregistrements **exploit
 
 ## CRM Écosystème
 
-Module interne (route `/ecosystem-crm`, lien « CRM » dans la barre de navigation) pour documenter et suivre tout l'écosystème scientifique, technique et institutionnel autour du projet — focus initial **dioula / jula de Côte d'Ivoire** : chercheurs, organisations, ressources linguistiques, datasets, historique de contact, tâches de suivi, et un **agent de recherche web** qui alimente une file de découvertes à valider manuellement.
+Module interne (route `/ecosystem-crm`, lien « CRM » dans la barre de navigation) pour documenter et suivre tout l'écosystème scientifique, technique et institutionnel autour du projet — focus initial **dioula / jula de Côte d'Ivoire** : chercheurs, organisations, ressources linguistiques, datasets, historique de contact, tâches de suivi, et une file de découvertes à valider manuellement. Le CRM est alimenté **à la main** : aucune recherche web n'est planifiée.
 
 ### Activer le CRM
 
@@ -235,17 +235,17 @@ Chaque table offre : recherche, filtres, tri, pagination, création / modificati
 L'agent `EcosystemResearchAgent` utilise par défaut **Mistral** (connecteur `web_search` intégré). Deux façons de fournir la clé :
 
 - **Via l'interface** (recommandé) : `/ecosystem-crm/settings` → choisir le fournisseur, coller la clé API, cliquer **« Tester la connexion »** puis **Enregistrer**. La clé est stockée côté serveur et **jamais réaffichée** (masquée `••••XXXX`). La valeur de la base prime sur l'environnement.
-- **Via `.env`** (pour CI / cron) :
+- **Via `.env`** :
   ```env
-  SEARCH_PROVIDER=mistral            # ou tavily | brave
+  SEARCH_PROVIDER=mistral            # ou brave | manual
   MISTRAL_API_KEY=sk-...             # si provider = mistral
   MISTRAL_MODEL=mistral-medium-latest # optionnel
-  SEARCH_API_KEY=tvly-...            # si provider = tavily ou brave
+  SEARCH_API_KEY=...                 # si provider = brave
   ```
 
-Fournisseurs **implémentés** : `mistral` (web_search intégré, **facturé** ~0,03 $/appel), `tavily` (gratuit ~1000 req/mois, conçu pour l'IA), `brave` (gratuit ~2000 req/mois). Prévus mais non branchés : `serpapi`, `bing`. `manual` = aucune recherche automatique. Sans clé, le mode manuel est appliqué : aucune requête, aucun faux résultat.
+Fournisseurs **implémentés** : `mistral` (web_search intégré, **facturé** ~0,03 $/appel), `brave` (tarif et quota à vérifier chez Brave). Prévus mais non branchés : `serpapi`, `bing`. `manual` = aucune recherche automatique. Sans clé, le mode manuel est appliqué : aucune requête, aucun faux résultat. Le fournisseur Tavily a été retiré : un ancien réglage `tavily` est traité comme `manual`.
 
-> 💡 **Coût** : le connecteur web_search de Mistral est payant. Pour une recherche **gratuite**, choisis **Tavily** ou **Brave** dans Réglages (ou `SEARCH_PROVIDER` + `SEARCH_API_KEY`).
+> 💡 **Coût** : le connecteur web_search de Mistral est payant ; vérifier le tarif en vigueur de chaque fournisseur avant de lancer une recherche.
 
 ### Lancer une recherche
 
@@ -255,25 +255,16 @@ Fournisseurs **implémentés** : `mistral` (web_search intégré, **facturé** ~
   npm run crm:research
   ```
   Charge les requêtes actives, interroge le web, dédoublonne par URL, score la pertinence, enregistre les découvertes au statut **NEW**, et affiche un rapport.
-- **Via l'endpoint sécurisé** (pour un cron externe) :
+- **Via l'endpoint sécurisé** (appel externe) :
   ```bash
   curl -X POST https://VOTRE_DOMAINE/api/admin/ecosystem-crm/research/run \
        -H "Authorization: Bearer $CRM_RESEARCH_SECRET"
   ```
   Le secret `CRM_RESEARCH_SECRET` se définit dans `.env`. Cet endpoint accepte aussi la session admin (bouton UI).
 
-### Planifier une tâche quotidienne
+### Pas de recherche planifiée
 
-- **GitHub Action (incluse, recommandée)** — `.github/workflows/crm-research.yml` exécute `npm run crm:research` chaque jour à 06:00 UTC (+ bouton « Run workflow » manuel). Aucune app déployée requise : elle écrit directement dans la base Neon. **Secrets à configurer** (Settings → Secrets and variables → Actions) :
-  - `DATABASE_URL` (obligatoire)
-  - `SEARCH_PROVIDER` (`mistral` | `tavily` | `brave`), `SEARCH_API_KEY` (Tavily/Brave) **ou** `MISTRAL_API_KEY` (+ `MISTRAL_MODEL`)
-- **Vercel Cron** (si l'app est déployée) — `vercel.json` :
-  ```json
-  { "crons": [{ "path": "/api/admin/ecosystem-crm/research/run", "schedule": "0 6 * * *" }] }
-  ```
-  (Protéger l'appel via le header `Authorization: Bearer $CRM_RESEARCH_SECRET`.)
-- **Cron système** : `0 6 * * * curl -X POST … -H "Authorization: Bearer …"`.
-- **Manuel** : `npm run crm:research` quand voulu.
+Aucune tâche planifiée ne lance la recherche : le minuteur du serveur (`african-voices-research.timer`) a été retiré et le workflow GitHub Actions `.github/workflows/crm-research.yml` est désactivé. Une recherche ne part que sur demande (bouton de l'onglet **Recherche** ou `npm run crm:research`), avec un fournisseur et une clé configurés.
 
 ### Valider et importer les découvertes
 

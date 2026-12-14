@@ -1,4 +1,4 @@
-// Utilitaires HTTP partagés par les fournisseurs de recherche (Tavily, Brave…).
+// Utilitaires HTTP partagés par les fournisseurs de recherche (Brave…).
 // fetch sans timeout par défaut + retry/backoff sur 429/5xx.
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
