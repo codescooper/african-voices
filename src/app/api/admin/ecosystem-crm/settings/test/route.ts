@@ -32,8 +32,8 @@ function invalidKey(name: string, status: number) {
 
 // POST /api/admin/ecosystem-crm/settings/test
 // Vérifie la validité de la clé du fournisseur configuré (ou fournie) par un
-// appel léger. Mistral : GET /v1/models (pas de recherche facturée). Tavily /
-// Brave : une requête minimale (1 résultat).
+// appel léger. Mistral : GET /v1/models (pas de recherche facturée). Brave :
+// une requête minimale (1 résultat).
 export async function POST(req: NextRequest) {
   if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
@@ -70,20 +70,6 @@ export async function POST(req: NextRequest) {
         : invalidKey("Mistral", res.status);
     }
 
-    if (useProvider === "tavily") {
-      const res = await timedFetch("https://api.tavily.com/search", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${key}`,
-        },
-        body: JSON.stringify({ api_key: key, query: "test", max_results: 1 }),
-      });
-      return res.ok
-        ? NextResponse.json({ ok: true, message: "Connexion Tavily réussie ✓" })
-        : invalidKey("Tavily", res.status);
-    }
-
     if (useProvider === "brave") {
       const res = await timedFetch(
         "https://api.search.brave.com/res/v1/web/search?q=test&count=1",
@@ -103,6 +89,6 @@ export async function POST(req: NextRequest) {
   // Fournisseurs restants : pas de faux positif.
   return NextResponse.json({
     ok: false,
-    error: `Test indisponible : le fournisseur « ${useProvider} » n'est pas encore implémenté. Utilisez Mistral, Tavily ou Brave.`,
+    error: `Test indisponible : le fournisseur « ${useProvider} » n'est pas encore implémenté. Utilisez Mistral ou Brave.`,
   });
 }

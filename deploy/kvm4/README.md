@@ -32,8 +32,17 @@ Reconstruire le même commit : `sudo AV_FORCE=1 /usr/local/sbin/african-voices-u
 - `african-voices-backup.timer` : chaque nuit 02:30 UTC — dump de la base (14 conservés) et
   copie des audios en ajout seul, dans `/opt/african-voices/backups`. **Même disque** : copie hors
   serveur (ex. Backblaze B2, comme BARAFOR) encore à ajouter.
-- `african-voices-research.timer` : 06:00 UTC — agent de recherche du CRM, appelé depuis le
-  conteneur (remplace le workflow GitHub Actions `crm-research.yml`, à désactiver après la bascule).
+
+La recherche automatique du CRM (ancien `african-voices-research.timer`, 06:00 UTC) est retirée :
+le CRM est alimenté à la main. Sur un serveur où ce minuteur a été installé, l'arrêter une fois :
+
+```bash
+sudo systemctl disable --now african-voices-research.timer
+sudo rm /etc/systemd/system/african-voices-research.service /etc/systemd/system/african-voices-research.timer
+sudo systemctl daemon-reload
+```
+
+Puis retirer `SEARCH_API_KEY` de `/opt/african-voices/production.env` et y mettre `SEARCH_PROVIDER=manual`.
 
 ## Fichiers privés (hors dépôt, root, `chmod 600`)
 
@@ -56,7 +65,7 @@ sudo systemctl start african-voices-deploy.service
 # prompts de lecture + seed CRM (idempotents) :
 sudo docker run --rm --network african-voices-internal --env-file /opt/african-voices/production.env \
   "$(sudo grep AV_MIGRATE_IMAGE /opt/african-voices/deploy.env | cut -d= -f2)" npx tsx prisma/seed.ts
-sudo systemctl enable --now african-voices-backup.timer african-voices-research.timer
+sudo systemctl enable --now african-voices-backup.timer
 ```
 
 DNS : enregistrement `A africanvoices.awema.cloud → 187.124.167.106`.

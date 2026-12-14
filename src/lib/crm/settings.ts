@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 // uniquement — ne jamais exposer les clés en clair au client.
 //
 // Les clés API sont stockées PAR FOURNISSEUR (`search_api_key_<provider>`), ce
-// qui permet de configurer Tavily, Brave et Mistral en parallèle et de basculer
+// qui permet de configurer Brave et Mistral en parallèle et de basculer
 // de fournisseur sans recoller la clé.
 
 export const SETTING_KEYS = {
@@ -17,13 +17,24 @@ export const SETTING_KEYS = {
 export type SearchProvider =
   | "mistral"
   | "serpapi"
-  | "tavily"
   | "brave"
   | "bing"
   | "manual";
 
 // Fournisseurs réellement implémentés (pour l'UI des clés).
-export const IMPLEMENTED_PROVIDERS: SearchProvider[] = ["mistral", "tavily", "brave"];
+export const IMPLEMENTED_PROVIDERS: SearchProvider[] = ["mistral", "brave"];
+
+const KNOWN_PROVIDERS: SearchProvider[] = ["mistral", "serpapi", "brave", "bing", "manual"];
+
+// Un fournisseur inconnu ou retiré (ex. « tavily », encore présent dans un
+// ancien réglage ou dans SEARCH_PROVIDER) bascule en mode manuel : aucune
+// recherche n'est lancée tant qu'un fournisseur pris en charge n'est pas choisi.
+export function normalizeProvider(value: string | null | undefined): SearchProvider {
+  if (!value) return "mistral";
+  return (KNOWN_PROVIDERS as string[]).includes(value)
+    ? (value as SearchProvider)
+    : "manual";
+}
 
 export const DEFAULT_MISTRAL_MODEL = "mistral-medium-latest";
 
@@ -93,9 +104,7 @@ export async function getSearchConfig(): Promise<SearchConfig> {
     getSetting(SETTING_KEYS.searchProvider),
     getSetting(SETTING_KEYS.mistralModel),
   ]);
-  const provider = (providerDb ||
-    process.env.SEARCH_PROVIDER ||
-    "mistral") as SearchProvider;
+  const provider = normalizeProvider(providerDb || process.env.SEARCH_PROVIDER);
   const apiKey = await getApiKeyForProvider(provider);
   const model = modelDb || process.env.MISTRAL_MODEL || DEFAULT_MISTRAL_MODEL;
   return { provider, apiKey, model };

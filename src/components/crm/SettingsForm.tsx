@@ -16,7 +16,6 @@ interface SettingsState {
 
 const PROVIDERS = [
   { value: "mistral", label: "Mistral (recherche web intégrée)" },
-  { value: "tavily", label: "Tavily (gratuit ~1000/mois)" },
   { value: "brave", label: "Brave Search (gratuit ~2000/mois)" },
   { value: "serpapi", label: "SerpAPI (non implémenté)" },
   { value: "bing", label: "Bing Search (non implémenté)" },
@@ -26,8 +25,6 @@ const PROVIDERS = [
 const PROVIDER_HINTS: Record<string, string> = {
   mistral:
     "Modèles en free tier, mais le connecteur web_search est facturé (~0,03 $/appel). Clé : console.mistral.ai",
-  tavily:
-    "API conçue pour l'IA. Free tier ~1000 requêtes/mois. Clé : app.tavily.com",
   brave:
     "Recherche web généraliste. Free tier ~2000 requêtes/mois. Clé : brave.com/search/api",
   serpapi: "Non implémenté pour l'instant.",
@@ -36,10 +33,9 @@ const PROVIDER_HINTS: Record<string, string> = {
     "Aucune recherche automatique : la file Découvertes se remplit à la main.",
 };
 
-const KEYED_PROVIDERS = ["mistral", "tavily", "brave"] as const;
+const KEYED_PROVIDERS = ["mistral", "brave"] as const;
 const PROVIDER_SHORT: Record<string, string> = {
   mistral: "Mistral",
-  tavily: "Tavily",
   brave: "Brave",
 };
 

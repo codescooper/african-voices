@@ -223,7 +223,7 @@ export const researchFindingSchema = z.object({
 
 // Réglages (settings). La clé API peut arriver masquée → gérée côté route.
 export const settingsSchema = z.object({
-  provider: z.enum(["mistral", "serpapi", "tavily", "brave", "bing", "manual"]),
+  provider: z.enum(["mistral", "serpapi", "brave", "bing", "manual"]),
   apiKey: z.string().max(500).optional(),
   model: optStr(120),
 });
