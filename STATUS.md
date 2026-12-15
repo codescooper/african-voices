@@ -1,35 +1,52 @@
-# AfricanVoices 🎙️
+# AfricanVoices
 
-**Dernière MAJ : 2026-06-18**
+**Derniere MAJ : 2026-11-13**
 
-## 🎯 Phase
-MVP fonctionnel (collecte audio + métadonnées + transcription communautaire + modération) — consolidation avant durcissement pré-production.
+## Phase
 
-## ✅ Fait
-- [x] Contribution : enregistrement audio navigateur (`MediaRecorder`) + formulaire métadonnées + validation Zod partagée client/serveur
-- [x] Upload `multipart/form-data` → fichier sur disque (`uploads/`) + métadonnées en base (transaction, rollback fichier si échec)
-- [x] Page `/recordings` (lecture streaming via `/api/audio/[id]`) + export CSV (`/api/export`, UTF-8 BOM)
-- [x] Transcription communautaire `/transcribe` (anti-doublon `(recordingId, transcriberKey)`) + modération admin `/admin/transcriptions`
-- [x] Prisma : schéma + 2 migrations (`init`, `add_transcriptions`) + seed des prompts
-- [x] Vérifié au runtime (dev-server.log) : POST/GET/PATCH OK, 409 anti-doublon OK ; scripts e2e Playwright présents (`e2e-test.mjs`, `e2e-transcribe.mjs`)
-- [x] Dépôt Git initialisé + commit initial (`a0941b6`, branche `master`) ; `.env` exclu du suivi, `.gitignore` complété
-- [x] **CRM Écosystème** (`/ecosystem-crm`) : 9 modèles Prisma + migration `add_ecosystem_crm`, gate admin (middleware + cookie HMAC signé, `ADMIN_PASSWORD`), 8 entités CRUD via route catch-all `[entity]` + factory générique, UI (tableaux recherche/filtres/tri/pagination/export CSV, dashboard, templates), agent de recherche Mistral (connecteur web_search) configurable via UI Réglages, endpoint sécurisé `research/run` (`CRM_RESEARCH_SECRET`), script `npm run crm:research`, seed CRM idempotent (5 personnes / 6 orgs / 3 ressources / 3 datasets / 15 requêtes). Vérifié : `tsc`, `build`, et tests runtime CRUD/auth/import contre Neon.
+Durcissement preproduction du MVP de collecte vocale, transcription communautaire et CRM ecosysteme.
 
-## 🚧 En cours / À faire
-- [ ] Protéger la page `/admin` et la route `PATCH /api/transcriptions/:id` (aucune auth actuellement)
-- [ ] Rotater la clé Neon (`DATABASE_URL`) — elle a circulé en clair sur disque
-- [ ] Migrer le stockage audio vers objet (S3 / R2) au lieu du disque local
-- [ ] File d'attente de prompts assignés ; export avancé (Parquet/ZIP)
-- [ ] Mettre en place des tests automatisés intégrés (au-delà des scripts e2e manuels)
+## Fait
 
-## ⏭️ Prochaine action
-Ajouter une authentification admin protégeant `/admin/transcriptions` et la route `PATCH /api/transcriptions/:id` avant toute mise en production.
+- [x] Collecte audio navigateur, preecoute, metadonnees, consentement et validation Zod client/serveur
+- [x] Persistance PostgreSQL Neon via Prisma, quatre migrations appliquees et seed idempotent prompts + CRM
+- [x] Lecture audio, liste des contributions et export CSV UTF-8
+- [x] Transcription communautaire avec statuts, compteur, anti-doublon et moderation
+- [x] CRM ecosysteme protege par cookie signe, CRUD, exports et agent de recherche Mistral/Tavily/Brave
+- [x] Depot distant GitHub configure : `codescooper/african-voices`
+- [x] Verification du 2026-11-13 : lint, TypeScript, build et `prisma migrate status` reussis
+- [x] Transmission durable ajoutee dans `docs/transmission/`
 
-## ⚠️ Risques
-- **Admin non protégé** : modération accessible sans authentification (signalé dans le README).
-- **Clé Neon exposée** : `DATABASE_URL` reste en clair dans `.env` (hors git désormais) mais a déjà circulé sur disque → la rotater par sécurité.
-- **Pas de tests CI** : seulement des scripts e2e lancés à la main ; erreurs Postgres (Neon cold-start / `57P01`) observées dans les logs.
-- **Pas de remote** : dépôt local uniquement, aucune sauvegarde distante (pas de push).
+## En cours / A faire
 
-## 🧱 Stack & structure
-Next.js 14 (App Router) + TypeScript, PostgreSQL (Neon) via Prisma 5, validation Zod, Tailwind CSS, Playwright (e2e). Audio stocké en local (`uploads/`), servi par route API. `src/app` (pages + API routes), `src/components`, `src/hooks`, `src/lib` (prisma, storage, csv, validation, constants). MVP volontairement sans IA.
+- [ ] Mettre a niveau Next.js et les dependances : audit npm actuel = 1 critique + 4 hautes
+- [ ] Proteger `/admin/transcriptions`, le PATCH de moderation, la liste des transcriptions et l'export sensible
+- [ ] Faire entrer les nouveaux enregistrements en `PENDING`, puis ajouter la validation audio
+- [ ] Migrer `uploads/` vers un stockage objet prive S3 compatible
+- [ ] Regenerer les secrets exposes historiquement avant production
+- [ ] Ajouter rate limiting partage, en-tetes de securite et politique de consentement/retrait
+- [ ] Corriger la navigation mobile et les cibles tactiles
+- [ ] Remplacer les scripts e2e manuels par une suite isolee et ajouter une CI qualite
+- [ ] Configurer staging, healthcheck, migrations pre-deploiement, sauvegardes et rollback
+
+## Prochaine action
+
+Creer une branche de durcissement et traiter ensemble la mise a niveau des dependances critiques et la fermeture des routes de moderation/export avant tout deploiement public.
+
+## Risques
+
+- Moderation et donnees sensibles encore accessibles publiquement sur certaines routes
+- Next.js 14.2.35 et dependances transitives signalees critiques/hautes par `npm audit`
+- Audios perdus au redeploiement si le disque local est ephemere
+- Consentement insuffisamment precis pour la publication et la reutilisation du dataset
+- Scripts e2e susceptibles de modifier la base reelle
+
+## Stack et structure
+
+Next.js 14 App Router, React 18, TypeScript, Tailwind CSS, Prisma 5, PostgreSQL Neon, Zod et Playwright. Le code applicatif est dans `src/`, le schema et les migrations dans `prisma/`, la recherche CRM dans `scripts/`, et la documentation de reprise dans `docs/transmission/`.
+
+## Documentation
+
+- `docs/transmission/README.md`
+- `docs/transmission/2026-11-13-audit-predeploiement.md`
+- `docs/transmission/guide-reprise.md`
